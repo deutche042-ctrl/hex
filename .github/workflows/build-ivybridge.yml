@@ -1,0 +1,30 @@
+name: Build Windows (Ivy Bridge)
+
+# Builds hex.exe for pre-AVX2 x64 CPUs (Ivy Bridge 2012: SSE4.2, AVX, F16C)
+# following docs/windows.md "Requirements For Source Builds".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    env:
+      TRANSCRIBE_CMAKE_ARGS: -DGGML_NATIVE=OFF -DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_F16C=ON -DGGML_AVX2=OFF -DGGML_BMI2=OFF -DGGML_FMA=OFF
+      HEX_X86_BASELINE: ivybridge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          env-vars: INCLUDE LIB ImageVersion
+      - run: cargo build --locked --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hex-windows-x86_64-ivybridge
+          path: target/release/hex.exe
